@@ -38,7 +38,7 @@ The code expects model and MongoDB settings from environment variables. Configur
 | `MONGODB_PASSWORD` | MongoDB password |
 | `MONGODB_DATABASE` | Database name |
 
-Set any provider-specific model API key required by LangChain as well. The checked-in `.env.example` is not yet aligned with all of the settings currently read by the code. Since the workflow is unfinished, there is not yet a supported command to run the application.
+Set any provider-specific model API key required by LangChain as well. The checked-in `infrastructure/.env.example` is not yet aligned with all of the settings currently read by the code. Since the workflow is unfinished, there is not yet a supported command to run the application.
 
 ## Project files
 

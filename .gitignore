@@ -1,3 +1,12 @@
+.idea
+.venv
+__pycache__/
+*.py[cod]
+.env
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]
@@ -135,7 +144,7 @@ celerybeat.pid
 *.sage.py
 
 # Environments
-.env
+infrastructure/.env
 .envrc
 .venv
 env/
@@ -208,3 +217,8 @@ __marimo__/
 
 #----------------------------------------------------
 TODO.md
+.env.*
+
+# Allow example configuration
+!.env.example
+cookies.txt
