@@ -222,3 +222,5 @@ TODO.md
 # Allow example configuration
 !.env.example
 cookies.txt
+backend/tests/
+keycloak-theme/yarn.lock
