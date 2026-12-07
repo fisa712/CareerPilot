@@ -3,12 +3,15 @@ import secrets
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from hmac import compare_digest
+from typing import Literal
 
 from sqlalchemy import select, delete
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.models.oidc_transaction import OIDCTransaction
+
+OIDCFlow = Literal["login", "register"]
 
 
 @dataclass(frozen=True)
@@ -18,12 +21,14 @@ class NewOIDCTransaction:
     code_verifier: str
     browser_binding: str
     redirect_uri: str
+    flow: OIDCFlow
 
 @dataclass(frozen=True)
 class ConsumedOIDCTransaction:
     nonce: str
     code_verifier: str
     redirect_uri: str
+    flow: OIDCFlow
 
 def _hash(value: str)-> str:
     return hashlib.sha256(value.encode('utf-8')).hexdigest()
@@ -31,7 +36,11 @@ def _hash(value: str)-> str:
 def create_transaction(
         db: Session,
         redirect_uri: str,
+        flow: OIDCFlow = "login",
 ) -> NewOIDCTransaction:
+    if flow not in {"login", "register"}:
+        raise ValueError("Unsupported OIDC transaction flow")
+
     state = secrets.token_urlsafe(32)
     nonce = secrets.token_urlsafe(32)
 
@@ -44,6 +53,7 @@ def create_transaction(
         nonce=nonce,
         code_verifier=code_verifier,
         redirect_uri=redirect_uri,
+        flow=flow,
         expires_at=datetime.now(timezone.utc) + timedelta(seconds=settings.OIDC_TRANSACTION_TTL_SECONDS),
     )
 
@@ -60,13 +70,14 @@ def create_transaction(
         code_verifier=code_verifier,
         browser_binding=browser_binding,
         redirect_uri=redirect_uri,
+        flow=flow,
     )
 
 def consume_transaction(
         db: Session,
         state:str,
         browser_binding: str
-) -> ConsumedOIDCTransaction:
+) -> ConsumedOIDCTransaction | None:
     state_hash = _hash(state)
     binding_hash = _hash(browser_binding)
 
@@ -97,6 +108,7 @@ def consume_transaction(
             nonce=transaction.nonce,
             code_verifier=transaction.code_verifier,
             redirect_uri=transaction.redirect_uri,
+            flow=transaction.flow,
         )
 
         db.delete(transaction)
@@ -116,7 +128,5 @@ def delete_expired_transaction(db: Session) -> int:
 
     db.commit()
     return result.rowcount or 0
-
-
 
 

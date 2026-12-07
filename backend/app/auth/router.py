@@ -5,15 +5,19 @@ from urllib.parse import urlencode
 import httpx
 import jwt
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.responses import RedirectResponse, Response
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.database.connection import get_db
 
-from app.auth.transaction_service import create_transaction, consume_transaction
+from app.auth.transaction_service import OIDCFlow, create_transaction, consume_transaction
 from app.auth.user_service import get_or_create_user
-from app.auth.session_service import create_session
+from app.auth.session_service import (
+    create_session,
+    revoke_session,
+    validate_session,
+)
 from app.auth.token_service import (
     get_oidc_metadata,
     exchange_authorization_code,
@@ -25,18 +29,20 @@ router = APIRouter(
     tags=["Authentication"],
 )
 
-@router.get("/login")
-async def login(db: Session = Depends(get_db)):
+async def _start_oidc_flow(
+        db: Session,
+        prompt: str | None,
+        flow: OIDCFlow,
+) -> RedirectResponse:
     # 1. Retrieve Keycloak's OIDC discovery metadata.
     try:
         response = httpx.get(
             settings.OIDC_DISCOVERY_URL,
             timeout=10.0,
         )
-        print("Login: ", response)
         response.raise_for_status()
         metadata = response.json()
-    except (httpx.HTTPError, ValueError) as e:
+    except (httpx.HTTPError, ValueError):
         raise HTTPException(
             status_code=502,
             detail="Unable to retrieve Keycloak OIDC configuration"
@@ -60,6 +66,7 @@ async def login(db: Session = Depends(get_db)):
     transaction = create_transaction(
         db=db,
         redirect_uri=settings.OIDC_REDIRECT_URI,
+        flow=flow,
     )
 
     # 3. Generate the PKCE S256 challenge from the stored verifier.
@@ -84,11 +91,11 @@ async def login(db: Session = Depends(get_db)):
         "code_challenge": code_challenge,
         "code_challenge_method": "S256",
     }
+    if prompt:
+        params["prompt"] = prompt
     authorization_url = (
         f"{authorization_endpoint}?{urlencode(params)}"
     )
-
-    # Redirect the browser to Keycloak.5.
 
     redirect_response = RedirectResponse(
         url=authorization_url,
@@ -106,6 +113,91 @@ async def login(db: Session = Depends(get_db)):
     )
     return redirect_response
 
+@router.get("/login")
+async def login(db: Session = Depends(get_db)):
+    return await _start_oidc_flow(db=db, prompt=None, flow="login")
+
+@router.get("/register")
+async def register():
+    try:
+        response = httpx.get(
+            settings.OIDC_DISCOVERY_URL,
+            timeout=10.0,
+        )
+        response.raise_for_status()
+        metadata = response.json()
+    except (httpx.HTTPError, ValueError):
+        raise HTTPException(
+            status_code=502,
+            detail="Unable to retrieve Keycloak OIDC configuration"
+        )
+
+    if metadata.get("issuer") != settings.OIDC_ISSUER_URL:
+        raise HTTPException(
+            status_code=502,
+            detail="Keycloak issuer does not match configured issuer"
+        )
+
+    logout_endpoint = metadata.get("end_session_endpoint")
+    if not logout_endpoint:
+        raise HTTPException(
+            status_code=502,
+            detail="Keycloak logout endpoint is missing"
+        )
+
+    registration_start_uri = (
+        f"{settings.BE_URL.rstrip('/')}/auth/register/start"
+    )
+    logout_params = urlencode({
+        "client_id": settings.OIDC_CLIENT_ID,
+        "post_logout_redirect_uri": registration_start_uri,
+    })
+    logout_url = (
+        f"{logout_endpoint}?{logout_params}"
+    )
+    return RedirectResponse(url=logout_url, status_code=302)
+
+@router.get("/register/start")
+async def start_registration(db: Session = Depends(get_db)):
+    return await _start_oidc_flow(db=db, prompt="create", flow="register")
+
+@router.get("/me")
+async def get_current_user(
+        request: Request,
+        db: Session = Depends(get_db),
+):
+    user = validate_session(
+        db=db,
+        token=request.cookies.get(settings.SESSION_COOKIE_NAME),
+    )
+    if user is None:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+
+    return {
+        "id": user.id,
+        "email": user.email,
+        "full_name": user.full_name,
+        "preferred_username": user.preferred_username,
+    }
+
+@router.post("/logout")
+async def logout(
+        request: Request,
+        db: Session = Depends(get_db),
+):
+    revoke_session(
+        db=db,
+        token=request.cookies.get(settings.SESSION_COOKIE_NAME),
+    )
+    response = Response(status_code=204)
+    response.delete_cookie(
+        key=settings.SESSION_COOKIE_NAME,
+        secure=settings.SESSION_COOKIE_SECURE,
+        samesite=settings.SESSION_COOKIE_SAMESITE,
+        path="/",
+    )
+    return response
+
 @router.get("/callback")
 async def auth_callback(
         request: Request,
@@ -122,7 +214,6 @@ async def auth_callback(
         )
     # 2. Retrieve the browser-binding cookie
     browser_binding = request.cookies.get(settings.OIDC_BROWSER_COOKIE_NAME)
-    print("browser binding: ", browser_binding)
     if not browser_binding:
         raise HTTPException(
             status_code=400,
@@ -134,7 +225,6 @@ async def auth_callback(
         state=state,
         browser_binding=browser_binding,
     )
-    print("Transaction: ", transaction)
     if transaction is None:
         raise HTTPException(
             status_code=400,
@@ -168,7 +258,6 @@ async def auth_callback(
             metadata=metadata,
         )
         id_token = token_data.get("id_token")
-        print("id token: ", id_token)
         if not id_token:
             raise ValueError("Keycloak did not return an ID token")
 
@@ -190,6 +279,9 @@ async def auth_callback(
             detail = "Unable to complete OIDC authentication",
         )
 
+    if transaction.flow == "register":
+        return await _start_oidc_flow(db=db, prompt="login", flow="login")
+
     # Create or retrieve the CareerPilot user
     user = get_or_create_user(
         db=db,
@@ -201,7 +293,7 @@ async def auth_callback(
     )
     # Redirect the browser to the React frontend
     response = RedirectResponse(
-        url=settings.FE_URL.rstrip("/") + "/",
+        url=settings.FE_URL.rstrip("/") + "/home",
         status_code=303,
     )
 
@@ -216,6 +308,3 @@ async def auth_callback(
         path="/",
     )
     return response
-
-
-

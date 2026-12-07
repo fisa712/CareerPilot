@@ -40,6 +40,13 @@ class OIDCTransaction(Base):
         nullable=False,
     )
 
+    flow: Mapped[str] = mapped_column(
+        String(16),
+        nullable=False,
+        default="login",
+        server_default="login",
+    )
+
     expires_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,

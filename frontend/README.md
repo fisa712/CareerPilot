@@ -7,8 +7,15 @@ Modern React frontend for CareerPilot. Authentication is delegated to Keycloak t
 ## What is Included
 
 - **Authentication (`src/pages/AuthPage.jsx`)**:
-  - Login and signup entry points redirect the browser to the backend `/auth/login` endpoint.
-  - Credentials are entered only on Keycloak. Use its registration link to create an account.
+  - Login redirects the browser to the backend `/auth/login` endpoint.
+  - Signup redirects through `/auth/register`, which opens Keycloak's registration form.
+  - After registration, Keycloak returns to the backend, which sends the user to Keycloak's login form.
+  - Credentials are entered only on Keycloak.
+  - `/home` and `/gdrive` require a valid backend session; `/plans`, `/login`, and `/signup` are public.
+  - `/` redirects to `/home` for a signed-in user and `/login` otherwise.
+  - Signup first clears any existing Keycloak browser SSO session. Add the backend callback URL
+    `http://localhost:9000/auth/register/start` to the Keycloak client's **Valid Post Logout Redirect URIs**
+    (use the corresponding backend URL outside local development).
   - Set `VITE_API_BASE_URL` to the backend origin; see `.env.example`.
 - **Reusable Components (`src/components/`)**:
   - `Navbar.jsx`: Top navigation switching between Sign In and Sign Up.
@@ -40,7 +47,7 @@ frontend/
 └── vite.config.js
 ```
 
-The backend returns the browser to the frontend after OIDC authentication and sets its session cookie. The current backend does not expose a session-status endpoint, so the frontend cannot query or display the authenticated user's identity yet.
+The backend returns the browser to `/home` after OIDC authentication and sets an HttpOnly session cookie. The frontend checks that cookie through `/auth/me`; the backend must allow credentialed requests from the frontend origin configured in `FE_URL`.
 
 ---
 
@@ -55,3 +62,7 @@ The backend returns the browser to the frontend after OIDC authentication and se
    npm run dev
    ```
 3. Open `http://localhost:5173` in your browser.
+
+The app uses browser paths (`/login`, `/signup`, `/home`, `/gdrive`, and `/plans`).
+When deploying a static production build, configure the web server to serve `index.html`
+for these paths so direct links and page refreshes continue to work.

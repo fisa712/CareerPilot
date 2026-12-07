@@ -23,7 +23,9 @@ def hash_session_token(token: str) -> str:
 
 def create_session(db: Session, user: User) -> CreatedSession:
     token = secrets.token_urlsafe(32)
-    expires_at = datetime.now() + timedelta(seconds=settings.SESSION_TTL_SECONDS)
+    expires_at = datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(
+        seconds=settings.SESSION_TTL_SECONDS
+    )
 
     user_session = UserSession(
         user_id=user.id,
@@ -42,7 +44,7 @@ def validate_session(db: Session, token: str | None) -> User | None:
     if not token:
         return None
     session_hash = hash_session_token(token)
-    now = datetime.now(tz=timezone.utc)
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
 
     statement = (
         select(UserSession)
@@ -77,7 +79,7 @@ def revoke_session(db: Session, token: str | None) -> bool:
     if user_session is None:
         return False
 
-    user_session.revoked_at = datetime.now(tz=timezone.utc)
+    user_session.revoked_at = datetime.now(timezone.utc).replace(tzinfo=None)
     try:
         db.commit()
     except Exception as e:

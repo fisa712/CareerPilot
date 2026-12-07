@@ -51,9 +51,9 @@ export const AuthPage = ({ mode, onContinue, onNavigate }) => {
               {isSignup ? 'Create your account' : 'Welcome back'}
             </h2>
             <p className="mt-2 text-sm text-slate-400">
-              Continue to CareerPilot’s secure Keycloak sign-in.
-              {isSignup &&
-                ' Choose “Create account” on the next screen to register.'}
+              {isSignup
+                ? 'Continue to CareerPilot’s secure Keycloak registration.'
+                : 'Continue to CareerPilot’s secure Keycloak sign-in.'}
             </p>
 
             <button

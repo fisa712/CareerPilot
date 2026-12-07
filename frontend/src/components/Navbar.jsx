@@ -1,8 +1,22 @@
 import React from 'react';
-import { Home, HardDrive, CreditCard, Zap, LogIn, UserPlus } from 'lucide-react';
+import {
+  Home,
+  HardDrive,
+  CreditCard,
+  Zap,
+  LogIn,
+  UserPlus,
+  LogOut,
+} from 'lucide-react';
 import logoHorizontal from '../assets/careerpilot-horizontal.png';
 
-export const Navbar = ({ currentPage, onNavigate, subscription }) => {
+export const Navbar = ({
+  currentPage,
+  onNavigate,
+  subscription,
+  isAuthenticated,
+  onLogout,
+}) => {
   const hasCredits = subscription?.isActive && subscription?.credits > 0;
 
   return (
@@ -11,7 +25,7 @@ export const Navbar = ({ currentPage, onNavigate, subscription }) => {
         {/* Brand Logo */}
         <div
           className="flex items-center gap-3 cursor-pointer group shrink-0"
-          onClick={() => onNavigate('home')}
+          onClick={() => onNavigate(isAuthenticated ? 'home' : 'login')}
         >
           <img
             src={logoHorizontal}
@@ -24,36 +38,9 @@ export const Navbar = ({ currentPage, onNavigate, subscription }) => {
         <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto">
           <button
             type="button"
-            onClick={() => onNavigate('home')}
+            onClick={() => onNavigate('plans')}
             className={`text-xs font-semibold px-3 sm:px-4 py-2 rounded-xl transition-all flex items-center gap-1.5 cursor-pointer shrink-0 ${
-              currentPage === 'home'
-                ? 'bg-slate-800 text-white border border-slate-700 shadow-sm'
-                : 'text-slate-400 hover:text-white hover:bg-slate-900/50'
-            }`}
-          >
-            <Home className="w-3.5 h-3.5" />
-            <span>Home</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onNavigate('gdrive')}
-            className={`text-xs font-semibold px-3 sm:px-4 py-2 rounded-xl transition-all flex items-center gap-1.5 cursor-pointer shrink-0 ${
-              currentPage === 'gdrive'
-                ? 'bg-slate-800 text-white border border-slate-700 shadow-sm'
-                : 'text-slate-400 hover:text-white hover:bg-slate-900/50'
-            }`}
-          >
-            <HardDrive className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Google Drive</span>
-            <span className="sm:hidden">Drive</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onNavigate('billing')}
-            className={`text-xs font-semibold px-3 sm:px-4 py-2 rounded-xl transition-all flex items-center gap-1.5 cursor-pointer shrink-0 ${
-              currentPage === 'billing'
+              currentPage === 'plans'
                 ? 'bg-slate-800 text-white border border-slate-700 shadow-sm'
                 : 'text-slate-400 hover:text-white hover:bg-slate-900/50'
             }`}
@@ -62,52 +49,89 @@ export const Navbar = ({ currentPage, onNavigate, subscription }) => {
             <span>Plans</span>
           </button>
 
-          {/* Credits Balance Pill */}
-          <button
-            type="button"
-            onClick={() => onNavigate('billing')}
-            className={`text-xs font-semibold px-3 py-1.5 rounded-full border transition-all flex items-center gap-1.5 cursor-pointer shrink-0 ${
-              hasCredits
-                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/15'
-                : 'bg-amber-500/10 border-amber-500/30 text-amber-300 hover:bg-amber-500/15'
-            }`}
-            title="View subscription plans & credits"
-          >
-            <Zap className="w-3.5 h-3.5 shrink-0" />
-            <span>
-              {subscription?.isActive
-                ? `${subscription.credits} Credits`
-                : '0 Credits'}
-            </span>
-          </button>
+          {isAuthenticated ? (
+            <>
+              <button
+                type="button"
+                onClick={() => onNavigate('home')}
+                className={`text-xs font-semibold px-3 sm:px-4 py-2 rounded-xl transition-all flex items-center gap-1.5 cursor-pointer shrink-0 ${
+                  currentPage === 'home'
+                    ? 'bg-slate-800 text-white border border-slate-700 shadow-sm'
+                    : 'text-slate-400 hover:text-white hover:bg-slate-900/50'
+                }`}
+              >
+                <Home className="w-3.5 h-3.5" />
+                <span>Home</span>
+              </button>
 
-          <div className="hidden md:block h-4 w-px bg-slate-800 mx-0.5" />
+              <button
+                type="button"
+                onClick={() => onNavigate('gdrive')}
+                className={`text-xs font-semibold px-3 sm:px-4 py-2 rounded-xl transition-all flex items-center gap-1.5 cursor-pointer shrink-0 ${
+                  currentPage === 'gdrive'
+                    ? 'bg-slate-800 text-white border border-slate-700 shadow-sm'
+                    : 'text-slate-400 hover:text-white hover:bg-slate-900/50'
+                }`}
+              >
+                <HardDrive className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Google Drive</span>
+                <span className="sm:hidden">Drive</span>
+              </button>
 
-          <button
-            type="button"
-            onClick={() => onNavigate('login')}
-            className={`text-xs font-semibold px-3 sm:px-4 py-2 rounded-xl transition-all flex items-center gap-1.5 cursor-pointer shrink-0 ${
-              currentPage === 'login'
-                ? 'bg-slate-800 text-white border border-slate-700 shadow-sm'
-                : 'text-slate-400 hover:text-white hover:bg-slate-900/50'
-            }`}
-          >
-            <LogIn className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Sign In</span>
-          </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('plans')}
+                className={`text-xs font-semibold px-3 py-1.5 rounded-full border transition-all flex items-center gap-1.5 cursor-pointer shrink-0 ${
+                  hasCredits
+                    ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/15'
+                    : 'bg-amber-500/10 border-amber-500/30 text-amber-300 hover:bg-amber-500/15'
+                }`}
+                title="View subscription plans and credits"
+              >
+                <Zap className="w-3.5 h-3.5 shrink-0" />
+                <span>
+                  {hasCredits ? `${subscription.credits} Credits` : '0 Credits'}
+                </span>
+              </button>
 
-          <button
-            type="button"
-            onClick={() => onNavigate('signup')}
-            className={`text-xs font-semibold px-3 sm:px-4 py-2 rounded-xl transition-all flex items-center gap-1.5 cursor-pointer shrink-0 ${
-              currentPage === 'signup'
-                ? 'bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-md shadow-violet-500/20'
-                : 'text-slate-300 hover:text-white bg-slate-900 border border-slate-800 hover:border-slate-700'
-            }`}
-          >
-            <UserPlus className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Sign Up</span>
-          </button>
+              <button
+                type="button"
+                onClick={onLogout}
+                className="text-xs font-semibold px-3 sm:px-4 py-2 rounded-xl transition-all flex items-center gap-1.5 cursor-pointer shrink-0 text-slate-400 hover:text-white hover:bg-slate-900/50"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Sign Out</span>
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() => onNavigate('login')}
+                className={`text-xs font-semibold px-3 sm:px-4 py-2 rounded-xl transition-all flex items-center gap-1.5 cursor-pointer shrink-0 ${
+                  currentPage === 'login'
+                    ? 'bg-slate-800 text-white border border-slate-700 shadow-sm'
+                    : 'text-slate-400 hover:text-white hover:bg-slate-900/50'
+                }`}
+              >
+                <LogIn className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Sign In</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onNavigate('signup')}
+                className={`text-xs font-semibold px-3 sm:px-4 py-2 rounded-xl transition-all flex items-center gap-1.5 cursor-pointer shrink-0 ${
+                  currentPage === 'signup'
+                    ? 'bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-md shadow-violet-500/20'
+                    : 'text-slate-300 hover:text-white bg-slate-900 border border-slate-800 hover:border-slate-700'
+                }`}
+              >
+                <UserPlus className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Sign Up</span>
+              </button>
+            </>
+          )}
         </div>
       </div>
     </header>
