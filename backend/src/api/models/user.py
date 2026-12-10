@@ -3,7 +3,7 @@ from datetime import datetime
 from sqlalchemy import Boolean, DateTime, String, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.database.base import Base
+from src.api.database.base import Base
 
 class User(Base):
     __tablename__ = "users"
@@ -28,7 +28,7 @@ class User(Base):
         default=False,
         nullable=True,
     )
-    full_name: Mapped[str] = mapped_column(
+    full_name: Mapped[str | None] = mapped_column(
         String(255),
         nullable=True,
     )
@@ -37,13 +37,24 @@ class User(Base):
         nullable=True,
     )
     created_at: Mapped[datetime] = mapped_column(
-        DateTime,
+        DateTime(timezone=True),
         server_default=func.now(),
-        onupdate=func.now(),
         nullable=False,
     )
     sessions = relationship(
         "UserSession",
         back_populates="user",
+        cascade="all, delete-orphan",
+    )
+    profile = relationship(
+        "UserProfile",
+        back_populates="user",
+        uselist=False,
+        cascade="all, delete-orphan",
+    )
+    resume = relationship(
+        "Resume",
+        back_populates="user",
+        uselist=False,
         cascade="all, delete-orphan",
     )

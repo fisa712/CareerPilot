@@ -3,7 +3,7 @@ import httpx
 import jwt
 from jwt import PyJWKClient
 
-from app.core.config import settings
+from src.api.core.config import settings
 
 
 async def get_oidc_metadata() -> dict:

@@ -1,7 +1,7 @@
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models.user import User
+from src.api.models.user import User
 
 def get_or_create_user(db: Session, claims) -> User:
     """

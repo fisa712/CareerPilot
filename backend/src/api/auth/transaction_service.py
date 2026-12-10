@@ -8,8 +8,8 @@ from typing import Literal
 from sqlalchemy import select, delete
 from sqlalchemy.orm import Session
 
-from app.core.config import settings
-from app.models.oidc_transaction import OIDCTransaction
+from src.api.core.config import settings
+from src.api.models.oidc_transaction import OIDCTransaction
 
 OIDCFlow = Literal["login", "register"]
 

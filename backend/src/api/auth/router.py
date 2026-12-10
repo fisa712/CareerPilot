@@ -8,17 +8,17 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse, Response
 from sqlalchemy.orm import Session
 
-from app.core.config import settings
-from app.database.connection import get_db
+from src.api.core.config import settings
+from src.api.database.connection import get_db
 
-from app.auth.transaction_service import OIDCFlow, create_transaction, consume_transaction
-from app.auth.user_service import get_or_create_user
-from app.auth.session_service import (
+from src.api.auth.transaction_service import OIDCFlow, create_transaction, consume_transaction
+from src.api.auth.user_service import get_or_create_user
+from src.api.auth.session_service import (
     create_session,
     revoke_session,
     validate_session,
 )
-from app.auth.token_service import (
+from src.api.auth.token_service import (
     get_oidc_metadata,
     exchange_authorization_code,
     validate_id_token

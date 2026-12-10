@@ -7,9 +7,9 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.config import settings
-from app.models.user import User
-from app.models.user_session import UserSession
+from src.api.core.config import settings
+from src.api.models.user import User
+from src.api.models.user_session import UserSession
 
 
 @dataclass

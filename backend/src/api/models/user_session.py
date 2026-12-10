@@ -1,8 +1,8 @@
 from datetime import datetime
 from sqlalchemy import DateTime, ForeignKey, Index, String, func
-from sqlalchemy.orm import relationship, Mapped, mapped_column, foreign
+from sqlalchemy.orm import relationship, Mapped, mapped_column
 
-from app.database.base import Base
+from src.api.database.base import Base
 
 class UserSession(Base):
     __tablename__ = "user_sessions"
