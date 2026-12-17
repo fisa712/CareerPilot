@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import List
 
 from sqlalchemy import (
     DateTime,
@@ -25,6 +26,15 @@ class UserProfile(Base):
         nullable=False,
         index=True,
     )
+    full_name: Mapped[str] = mapped_column(
+        String(255),
+        nullable=True,
+    )
+    email: Mapped[str] = mapped_column(
+        String(255),
+        nullable=True,
+        unique=True,
+    )
     phone: Mapped[str | None] = mapped_column(
         String(30),
         nullable=True,
@@ -37,6 +47,18 @@ class UserProfile(Base):
 
     current_job_title: Mapped[str | None] = mapped_column(
         String(255),
+        nullable=True,
+    )
+    linkedin_url: Mapped[str | None] = mapped_column(
+        String(2048),
+        nullable=True,
+    )
+    github_url: Mapped[str | None] = mapped_column(
+        String(2048),
+        nullable=True,
+    )
+    portfolio_url: Mapped[str | None] = mapped_column(
+        String(2048),
         nullable=True,
     )
 
@@ -56,6 +78,10 @@ class UserProfile(Base):
         default=list,
         nullable=False,
     )
+    # languages: Mapped[list] = mapped_column(
+    #     List,
+    #     nullable=True,
+    # )
 
     experience: Mapped[list] = mapped_column(
         JSONB,

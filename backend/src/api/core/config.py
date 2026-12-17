@@ -33,6 +33,9 @@ class Settings(BaseSettings):
     SESSION_COOKIE_SECURE: bool = False # http
     SESSION_COOKIE_SAMESITE: str = "lax"
 
+    OPENAI_API_KEY: str
+    OPENAI_BASE_URL: str
+    OPENAI_MODEL: str
 
     model_config = SettingsConfigDict(
         env_file='.env',
